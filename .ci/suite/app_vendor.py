@@ -121,7 +121,7 @@ jobs:
 def source_workflow(text):
     """The reviewed old workflow must match before changing its artifact contract."""
     blob=hashlib.sha1(b'blob '+str(len(text.encode())).encode()+b'\0'+text.encode()).hexdigest()
-    if blob!='225513cc88f173e0e7a5ccd14839d264f34ad392':raise ValueError('Suite workflow baseline changed; review required')
+    if blob!='e471d8f4bab99c442c2d8a3bd7ee484e8295449a':raise ValueError('Suite workflow baseline changed; review required')
     def once(before,after):
         nonlocal text
         if text.count(before)!=1:raise ValueError('reviewed workflow anchor differs')

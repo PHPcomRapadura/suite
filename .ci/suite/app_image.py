@@ -17,7 +17,8 @@ import runtime_publish as runtime
 VERIFY=r'''
 $e=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 if(!is_string($e["php"]??null)||PHP_VERSION!==$e["php"])exit(65);
-foreach(["pdo_mysql","mbstring","bcmath","gd","intl","zip","redis","Zend OPcache"]as$x)if(!extension_loaded($x))exit(66);
+foreach(["pdo_pgsql","mbstring","bcmath","gd","intl","zip","redis","Zend OPcache"]as$x)if(!extension_loaded($x))exit(66);
+if(!is_executable("/usr/local/bin/pg_dump"))exit(66);
 foreach(["suite-operations","rapadura","deployd"]as$n)if(hash_file("sha256","/usr/local/bin/".$n)!==$e["runtime"][$n])exit(67);
 foreach(["php-fpm.conf"=>"/usr/local/etc/php-fpm.d/app.conf","nginx.conf"=>"/etc/nginx/nginx.conf","artisan-apps.conf"=>"/etc/rapadura/artisan-apps.conf","suite-deploy"=>"/usr/local/bin/suite-deploy","worker.sh"=>"/usr/local/bin/suite-worker","service.sh"=>"/usr/local/bin/suite-service"]as$n=>$path)if(hash_file("sha256",$path)!==$e["runtime"][$n])exit(68);
 foreach(["manifest"=>"/usr/local/share/suite-code-manifest.json","sums"=>"/usr/local/share/suite-code.sha256","seed"=>"/usr/local/bin/suite-seed"]as$n=>$path)if(hash_file("sha256",$path)!==$e[$n])exit(69);
@@ -100,7 +101,7 @@ def inspect(reference,labels,env):
             or any(config.get('Labels',{}).get(k)!=v for k,v in labels.items())):
         raise ValueError('nonroot image labels differ')
     for entry in config.get('Env',[]):
-        if entry.split('=',1)[0].startswith(('APP_','DB_','MAIL_','SESSION_','CACHE_','QUEUE_','REDIS_',
+        if entry.split('=',1)[0].startswith(('APP_','DB_','PG','POSTGRES_','MAIL_','SESSION_','CACHE_','QUEUE_','REDIS_',
                 'AWS_','CLOUDFLARE_','ADMIN_','DEPLOYD_','GH_','GITHUB_','RESTIC_','KUBE')):
             raise ValueError('runtime configuration in image')
     return image

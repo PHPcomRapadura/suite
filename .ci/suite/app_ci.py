@@ -26,7 +26,8 @@ PARENT_FIELDS={'format','commit','run','attempt','image','image_id','context_fil
 # The PHP each reviewed runtime recipe installs, by the recipe's hash. A parent
 # whose Dockerfile is not listed has no qualified PHP and cannot be verified.
 PARENT_PHP={'454405a931ba8c4d60ee0d24d44fe3302e3b2b36e443485d6f311d697e66aa77':'8.4.27',
-    'e59fd057da086d0b629c8bfffe956e5e2007d25c40e307bc061238ea95141ade':'8.4.28'}
+    'e59fd057da086d0b629c8bfffe956e5e2007d25c40e307bc061238ea95141ade':'8.4.28',
+    '5c0bacc50fdbca7de72befb82471acfe57fbf88e5f89385a561a39d15e446b36':'8.4.28'}
 FIELDS={'format','revision','source_run','source_attempt','artifact_id','artifact_sha256','parent'}
 
 

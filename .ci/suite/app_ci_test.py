@@ -19,6 +19,7 @@ REV='b'*40
 
 # The reviewed Dockerfile.runtime of the PHP 8.4.28 parent (run 44559462223).
 RECIPE_8_4_28='e59fd057da086d0b629c8bfffe956e5e2007d25c40e307bc061238ea95141ade'
+RECIPE_PG_18='5c0bacc50fdbca7de72befb82471acfe57fbf88e5f89385a561a39d15e446b36'
 RECIPE_8_4_27='454405a931ba8c4d60ee0d24d44fe3302e3b2b36e443485d6f311d697e66aa77'
 
 
@@ -75,6 +76,7 @@ class CI(unittest.TestCase):
     def test_each_reviewed_runtime_recipe_names_its_php_and_others_have_none(self):
         value=request()['parent']
         self.assertEqual(c.php(value),'8.4.28')
+        value['context_files']['Dockerfile']=RECIPE_PG_18;self.assertEqual(c.php(value),'8.4.28')
         value['context_files']['Dockerfile']=RECIPE_8_4_27;self.assertEqual(c.php(value),'8.4.27')
         value['context_files']['Dockerfile']='e'*64
         with self.assertRaisesRegex(ValueError,'no qualified PHP'):c.php(value)

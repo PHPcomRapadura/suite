@@ -21,7 +21,8 @@ PACKAGE_URL='https://api.github.com/users/rtio/packages/container/community-suit
 VERIFY=r'''
 $e=json_decode(stream_get_contents(STDIN),true,512,JSON_THROW_ON_ERROR);
 if(PHP_VERSION!=="8.4.28")exit(65);
-foreach(["pdo_mysql","mbstring","bcmath","gd","intl","zip","redis","Zend OPcache"]as$x)if(!extension_loaded($x))exit(66);
+foreach(["pdo_pgsql","mbstring","bcmath","gd","intl","zip","redis","Zend OPcache"]as$x)if(!extension_loaded($x))exit(66);
+if(!is_executable("/usr/local/bin/pg_dump"))exit(66);
 foreach(["suite-operations","rapadura","deployd"]as$n)if(hash_file("sha256","/usr/local/bin/".$n)!==$e[$n])exit(67);
 if(hash_file("sha256","/usr/local/etc/php-fpm.d/app.conf")!==$e["php-fpm.conf"]||hash_file("sha256","/etc/nginx/nginx.conf")!==$e["nginx.conf"])exit(68);
 foreach(["suite-deploy"=>"/usr/local/bin/suite-deploy","worker.sh"=>"/usr/local/bin/suite-worker","service.sh"=>"/usr/local/bin/suite-service","artisan-apps.conf"=>"/etc/rapadura/artisan-apps.conf"]as$n=>$path)if(hash_file("sha256",$path)!==$e[$n])exit(68);
@@ -174,7 +175,7 @@ def publish(directory,binaries,env=None):
                 or config.get('Labels',{}).get('rapadura.net/suite-context-sha256')!=context_sha):
             raise ValueError('qualified nonroot runtime image identity required')
         for entry in config.get('Env',[]):
-            if entry.split('=',1)[0].startswith(('APP_','DB_','MAIL_','SESSION_','CACHE_','QUEUE_','REDIS_','AWS_','CLOUDFLARE_','ADMIN_','DEPLOYD_','GH_','GITHUB_','RESTIC_','KUBE')):
+            if entry.split('=',1)[0].startswith(('APP_','DB_','PG','POSTGRES_','MAIL_','SESSION_','CACHE_','QUEUE_','REDIS_','AWS_','CLOUDFLARE_','ADMIN_','DEPLOYD_','GH_','GITHUB_','RESTIC_','KUBE')):
                 raise ValueError('runtime configuration leaked into image')
         command(['docker','push',tag],env=docker_env,timeout=600)
         info=json.loads(command(['docker','image','inspect',tag],env=docker_env))[0]
