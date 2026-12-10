@@ -589,6 +589,7 @@ Para perguntas sobre arquitetura, consulte o grafo primeiro (`graphify query "<p
 | Rate limiting — `throttle:auth` (5/min por IP+e-mail) em login/registro/forgot/reset; limiter `api` (60/min) | ✅ Implementado |
 | `TrustProxies` configurável via `TRUSTED_PROXIES` (CDN/LB) | ✅ Implementado |
 | Security headers — middleware `SecurityHeaders` (nosniff, X-Frame-Options, Referrer-Policy, Permissions-Policy, HSTS em HTTPS, CSP em produção) | ✅ Implementado |
+| Header `Link` com os preloads de CSS/JS do `@vite` — middleware `PreloadLinkHeaders` (grupo web, só páginas 200; sem as fontes; até 6), para o Early Hints (103) do Cloudflare | ✅ Implementado |
 | Seed admin — senha previsível removida; aborta em produção sem `ADMIN_PASSWORD`, gera aleatória em dev; lê `config('app.admin')` (não `env()`, que retorna null com `config:cache`) | ✅ Implementado |
 | Lockout — `UserService::isLastActiveAdmin` impede rebaixar/desativar o último admin ativo | ✅ Implementado |
 | Import CSV — limite de 10.000 linhas (anti-DoS) | ✅ Implementado |

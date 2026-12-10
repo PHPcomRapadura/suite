@@ -19,6 +19,7 @@ Recursos transversais do site:
 - SEO completo (OG, Twitter Card, JSON-LD, sitemap, robots.txt)
 - Descrição compartilhada com o hero; Código de Conduta com `data-nosnippet`; prévias sociais com a logo em PNG 1200 × 630
 - Acessibilidade: skip link, aria-live, prefers-reduced-motion, aria-current
+- Header `Link` com os preloads de CSS e JS do `@vite` em toda página do grupo web (middleware `PreloadLinkHeaders`; as fontes ficam só no HTML): é o que o Early Hints (103) do Cloudflare antecipa enquanto a página é gerada
 
 ### ✅ Admin — Autenticação (implementado)
 
