@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\EnsureSpeaker;
+use App\Http\Middleware\PreloadLinkHeaders;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -23,6 +24,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Adiciona headers de segurança (CSP, X-Frame-Options, HSTS, nosniff) a todas as respostas.
         $middleware->append(SecurityHeaders::class);
+
+        // Repete no header Link os preloads de CSS/JS do @vite, para o Early Hints do
+        // Cloudflare (103) antecipá-los enquanto a página é gerada. Só no grupo web.
+        $middleware->web(append: [PreloadLinkHeaders::class]);
 
         // Confia nos proxies/CDN definidos em TRUSTED_PROXIES (ex.: ranges do Cloudflare ou
         // do load balancer). Vazio/ausente = não confia em nenhum proxy (usa REMOTE_ADDR real),
