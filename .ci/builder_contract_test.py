@@ -15,7 +15,7 @@ import zipfile
 BUILDER = Path(__file__).resolve().parent / "suite"
 WORKFLOWS = BUILDER.parents[1] / ".github/workflows"
 # Review the builder and its generated workflows together before updating this pin.
-MANIFEST_SHA256 = "8693f8fa4279bc847d01e10e3de7f0526b845763954a7f44cad8f07c325d3302"
+MANIFEST_SHA256 = "a76baaa548564eaed5a41b80ea3e722fa338ac709ed6789c96f5dae5d9df3ea0"
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(BUILDER))
@@ -31,7 +31,7 @@ CODE = ["artisan", "composer.lock", "public/index.php", "vendor/autoload.php"]
 
 def package(root):
     source = root / "source"
-    excluded = [".env", ".ci/builder_contract_test.py", ".github/workflows/ci.yaml", "storage/log"]
+    excluded = [".env", "deploy/release_bundle.py", ".ci/builder_contract_test.py", ".github/workflows/ci.yaml", "storage/log"]
     for name in CODE + excluded:
         path = source / name
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -64,8 +64,52 @@ class BuilderContract(unittest.TestCase):
 
     def test_checked_in_workflows_match_the_reviewed_builder(self):
         baseline = (BUILDER / "source-ci-baseline.yaml").read_text()
-        self.assertEqual((WORKFLOWS / "ci.yaml").read_text(), vendor.source_workflow(baseline))
-        self.assertEqual((WORKFLOWS / "container-image.yml").read_text(), vendor.workflow())
+        self.assertEqual((WORKFLOWS / "ci.yaml").read_bytes(), vendor.source_workflow(baseline).encode())
+        self.assertEqual((WORKFLOWS / "container-image.yml").read_bytes(), vendor.workflow().encode())
+
+    def test_application_inputs_match_reviewed_hashes(self):
+        deploy = BUILDER.parents[1] / "deploy"
+        self.assertFalse(deploy.is_symlink())
+        files = {}
+        for path in deploy.rglob("*"):
+            self.assertFalse(path.is_symlink())
+            if not path.is_dir():
+                self.assertTrue(path.is_file() and path.stat().st_size <= 1024 ** 2)
+                files[path.relative_to(deploy).as_posix()] = ci.sha(path.read_bytes())
+        self.assertEqual(files, vendor.BUNDLE)
+
+    def test_generated_receipt_and_bundle_commands_agree_on_a_retry(self):
+        app = BUILDER.parents[1]
+        workflow = vendor.workflow()
+        receipt_step = workflow.split("        id: receipt\n        run: |\n")[1].split("\n\n")[0]
+        command = workflow.split("      - name: Build the release bundle of the published image\n")[1]
+        command = command.split("        run: ")[1].splitlines()[0]
+        data = app / "deploy/testdata"
+        raw = (data / "publication.json").read_bytes()
+        value = json.loads(raw)
+        expected = json.loads((data / "expected.json").read_bytes())
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for folder in ("suite-image", "suite-receipt"):
+                (root / folder).mkdir()
+                (root / folder / "image-release.json").write_bytes(raw)
+            env = {k: v for k, v in publication.environment().items()
+                   if k.startswith(("GITHUB_", "RUNNER_")) and not k.endswith("TOKEN")}
+            outputs = root / "outputs"
+            env.update(PATH=os.environ["PATH"], RUNNER_TEMP=directory, GITHUB_OUTPUT=str(outputs))
+            subprocess.run(["/bin/bash", "-eu", "-c", textwrap.dedent(receipt_step)],
+                           cwd=app, env=env, timeout=10, check=True)
+            result = dict(line.split("=", 1) for line in outputs.read_text().splitlines())
+            self.assertEqual(result, {"attempt": "2", "sha256": ci.sha(raw), "image": value["image"]})
+            env.update(GITHUB_RUN_ATTEMPT="3", IMAGE_ATTEMPT=result["attempt"],
+                       RECEIPT_SHA256=result["sha256"], PUBLISHED_IMAGE=result["image"])
+            for key in ("revision", "source_run", "source_attempt", "artifact_id", "artifact_sha256"):
+                env["SUITE_" + key.upper()] = str(value["request"][key])
+            done = subprocess.run(["/bin/bash", "-eu", "-c", command], cwd=app, env=env,
+                                  timeout=10, capture_output=True, check=True)
+            self.assertEqual(json.loads(done.stdout), {"tag": expected["tag"], "digest": expected["manifest"]})
+            for name, field in (("manifest.json", "manifest"), ("bundle.tar", "bundle")):
+                self.assertEqual("sha256:" + ci.sha((root / "suite-bundle" / name).read_bytes()), expected[field])
 
     def test_main_push_and_manual_build_keep_the_source_attempt(self):
         request = fixture.request()
@@ -74,7 +118,8 @@ class BuilderContract(unittest.TestCase):
                 env = publication.environment()
                 env["GITHUB_EVENT_NAME"] = event
                 if event == "push":
-                    env["GITHUB_SHA"] = request["revision"]
+                    env["GITHUB_SHA"] = env["GITHUB_WORKFLOW_SHA"] = request["revision"]
+                    env["GITHUB_WORKFLOW_REF"] = ci.SOURCE + "/.github/workflows/ci.yaml@refs/heads/main"
                     env["GITHUB_RUN_ID"] = str(request["source_run"])
                 for key in ("revision", "source_run", "source_attempt", "artifact_id", "artifact_sha256"):
                     env["SUITE_" + key.upper()] = str(request[key])

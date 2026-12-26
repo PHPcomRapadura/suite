@@ -21,7 +21,8 @@ DIGEST=ci.IMAGE+'@sha256:'+'a'*64
 
 def environment():
     return {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted','GITHUB_REF':'refs/heads/main',
-        'GITHUB_REPOSITORY':ci.SOURCE,'GITHUB_REPOSITORY_ID':str(ci.SOURCE_ID),'GITHUB_EVENT_NAME':'push',
+        'GITHUB_REPOSITORY':ci.SOURCE,'GITHUB_REPOSITORY_ID':str(ci.SOURCE_ID),'GITHUB_EVENT_NAME':'workflow_dispatch',
+        'GITHUB_WORKFLOW_REF':ci.SOURCE+'/.github/workflows/container-image.yml@refs/heads/main','GITHUB_WORKFLOW_SHA':'f'*40,
         'GITHUB_SHA':'f'*40,'GITHUB_RUN_ID':'50','GITHUB_RUN_ATTEMPT':'2','GH_TOKEN':GH_TOKEN,
         'GITHUB_TOKEN':'must-not-reach-docker','SUITE_IMAGE_TOKEN':TOKEN}
 
@@ -117,6 +118,19 @@ class Publication(unittest.TestCase):
         self.assertEqual(verify({'runtime':{}}),65)
         # Past the version, the next refusal is a missing extension (-n loads none).
         self.assertEqual(verify({'php':actual,'runtime':{}}),66)
+
+    def test_only_the_source_caller_or_an_independent_dispatch_can_publish(self):
+        called=dict(self.env,GITHUB_RUN_ID='20',GITHUB_SHA=fixture.REV,GITHUB_WORKFLOW_SHA=fixture.REV,
+                    GITHUB_WORKFLOW_REF=ci.SOURCE+'/.github/workflows/ci.yaml@refs/heads/main')
+        for event in ['push','workflow_dispatch']:
+            self.assertEqual(image.environment(self.request,dict(called,GITHUB_EVENT_NAME=event)),(20,2))
+        for env in [dict(self.env,GITHUB_EVENT_NAME='push'),dict(self.env,GITHUB_WORKFLOW_SHA='a'*40),
+                    dict(called,GITHUB_RUN_ID='21'),dict(called,GITHUB_SHA='a'*40,GITHUB_WORKFLOW_SHA='a'*40),
+                    dict(called,GITHUB_WORKFLOW_REF=''),dict(self.env,GITHUB_RUN_ID='20')]:
+            with self.assertRaises(ValueError),patch.object(ci,'source')as source:
+                image.produce(self.request,self.root/'out',env,self.api)
+            source.assert_not_called()
+        self.assertFalse(self.calls)
 
     def test_local_pr_fork_and_unprotected_branch_refuse_before_any_api_or_registry(self):
         for key,value in [('GITHUB_ACTIONS','false'),('RUNNER_ENVIRONMENT','self-hosted'),('GITHUB_REF','refs/pull/1/merge'),

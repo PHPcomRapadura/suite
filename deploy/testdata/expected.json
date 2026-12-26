@@ -1,0 +1,25 @@
+{
+  "bundle": "sha256:e5f1ad1d16bbbb9bb7284d6958ea6f7e482e25ff6ca86588706f4f7b91701a37",
+  "manifest": "sha256:d4754312139b7ddc862f7563552a48c3af47d5de80bed6e004840cfc2ba209f4",
+  "rollout.yaml": {
+    "app": "suite",
+    "contract": "rapadura.app/v1",
+    "image": "ghcr.io/rtio/community-suite@sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "mode": "ordered",
+    "parent": "ghcr.io/rtio/community-suite-runtime@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "publisher": {
+      "attempt": 2,
+      "commit": "ffffffffffffffffffffffffffffffffffffffff",
+      "run": 50
+    },
+    "receipt_sha256": "7b82efd06d8d2dc75793d5bc7c2b4c737c1df81ad461831ba76a24c7e6f49f89",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "source": {
+      "artifact": 30,
+      "attempt": 1,
+      "run": 20,
+      "sha256": "df937fa869a09081588f11b41dd65fdf60c5a380ace84803471935e4d6b1bf42"
+    }
+  },
+  "tag": "release-50-2-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+}

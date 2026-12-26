@@ -81,6 +81,36 @@ def checked(value):
     return copy.deepcopy(value)
 
 
+def publisher(request, path, event, commit, run, attempt):
+    """A reusable call retains the source run. A separate dispatch can rebuild an older source."""
+    if path == '.github/workflows/ci.yaml' and event in ('push', 'workflow_dispatch'):
+        if (run == request['source_run'] and commit == request['revision']
+                and request['source_attempt'] <= attempt):
+            return
+    elif path == '.github/workflows/container-image.yml' and event == 'workflow_dispatch':
+        if run != request['source_run']:
+            return
+    raise ValueError('Suite publisher does not match source')
+
+
+def hosted(request, values, attempt):
+    """Check the caller on the image job and again on any later bundle retry."""
+    branch = 'refs/heads/main'
+    commit = values.get('GITHUB_SHA', '')
+    ref = values.get('GITHUB_WORKFLOW_REF', '')
+    path = ref.removeprefix(SOURCE + '/').removesuffix('@' + branch)
+    expected = {'GITHUB_ACTIONS': 'true', 'RUNNER_ENVIRONMENT': 'github-hosted',
+                'GITHUB_REF': branch, 'GITHUB_REPOSITORY': SOURCE, 'GITHUB_REPOSITORY_ID': str(SOURCE_ID),
+                'GITHUB_WORKFLOW_SHA': commit, 'GITHUB_WORKFLOW_REF': f'{SOURCE}/{path}@{branch}'}
+    run, latest = values.get('GITHUB_RUN_ID', ''), values.get('GITHUB_RUN_ATTEMPT', '')
+    if (any(values.get(k) != v for k, v in expected.items()) or not re.fullmatch('[a-f0-9]{40}', commit)
+            or not all(re.fullmatch('[1-9][0-9]{0,17}', n) for n in (run, latest, attempt))
+            or int(attempt) > int(latest)):
+        raise ValueError('hosted Suite publisher required')
+    publisher(request, path, values.get('GITHUB_EVENT_NAME'), commit, int(run), int(attempt))
+    return int(run), int(attempt)
+
+
 def timestamp(value):
     if not isinstance(value,str):raise ValueError('CI timestamp required')
     result=datetime.datetime.fromisoformat(value.replace('Z','+00:00'))
