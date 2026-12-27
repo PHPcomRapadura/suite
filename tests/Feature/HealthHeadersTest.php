@@ -3,7 +3,7 @@
 use Illuminate\Foundation\Events\DiagnosingHealth;
 use Illuminate\Support\Facades\Event;
 
-it('impede o armazenamento da resposta de saúde', function (string $method, bool $json, bool $falha) {
+it('impede o armazenamento e a indexação da resposta de saúde', function (string $method, bool $json, bool $falha) {
     if ($falha) {
         config(['app.debug' => false]);
         Event::listen(DiagnosingHealth::class, function () {
@@ -23,7 +23,7 @@ it('impede o armazenamento da resposta de saúde', function (string $method, boo
     expect($response->headers->hasCacheControlDirective('private'))->toBeTrue();
     expect($response->headers->hasCacheControlDirective('no-cache'))->toBeTrue();
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
-    $response->assertHeaderMissing('X-Robots-Tag');
+    $response->assertHeader('X-Robots-Tag', 'noindex');
 })->with(['GET', 'HEAD'])->with([
     'HTML' => [false, false],
     'JSON' => [true, false],
