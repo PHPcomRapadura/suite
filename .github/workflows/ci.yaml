@@ -184,7 +184,7 @@ jobs:
       artifact_id: ${{ needs.build.outputs.artifact_id }}
       artifact_sha256: ${{ needs.build.outputs.artifact_sha256 }}
 
-  # Disabled until a coordinated review. No job may depend on this identity request.
+  # No job may depend on this identity request.
   # GitHub repeats dependent jobs when an expired identity is requested again.
   broker-identity:
     name: Broker identity
@@ -194,7 +194,14 @@ jobs:
       id-token: write
     needs: [build, build-image]
     if: >-
-      false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.SUITE_BROKER_PIN != ''
+      vars.SUITE_BROKER_GENERATION == '2026-12-28.1' &&
+      vars.SUITE_BROKER_PIN != '' &&
+      github.repository_id == '1257563657' &&
+      github.ref == 'refs/heads/main' &&
+      format('{0}', github.ref_protected) == 'true' &&
+      github.sha != '' && github.workflow_sha == github.sha &&
+      github.workflow_ref == 'PHPcomRapadura/suite/.github/workflows/ci.yaml@refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     uses: ./.github/workflows/container-image.yml
     with:
       identity: only

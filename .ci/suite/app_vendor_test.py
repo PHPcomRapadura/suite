@@ -132,11 +132,26 @@ class Identity(unittest.TestCase):
 class Bundle(unittest.TestCase):
     def jobs(self,text):return dict(re.findall(r'(?ms)^  ([a-z-]+):\n(.*?)(?=^  [a-z-]+:\n|\Z)',text[text.index('\njobs:\n')+7:]))
 
-    def test_both_identity_entry_points_require_a_new_review_to_enable(self):
+    def test_only_the_reviewed_generation_on_protected_main_can_request_identity(self):
         source=v.source_workflow(Path(__file__).with_name('source-ci-baseline.yaml').read_text())
-        for workflow in [source,v.workflow()]:
+        gate=("vars.SUITE_BROKER_GENERATION == '2026-12-28.1' && vars.SUITE_BROKER_PIN != '' && "
+              "github.repository_id == '1257563657' && github.ref == 'refs/heads/main' && "
+              "format('{0}', github.ref_protected) == 'true' && github.sha != '' && github.workflow_sha == github.sha && ")
+        caller=("github.workflow_ref == 'PHPcomRapadura/suite/.github/workflows/ci.yaml@refs/heads/main' && "
+                "(github.event_name == 'push' || github.event_name == 'workflow_dispatch')")
+        direct=("github.workflow_ref == 'PHPcomRapadura/suite/.github/workflows/container-image.yml@refs/heads/main' && "
+                "github.event_name == 'workflow_dispatch'")
+        routes=("!cancelled() && inputs.identity != 'separate' && "
+                f"(({caller} && inputs.identity == 'only' && needs.publish.result == 'skipped' && needs.bundle.result == 'skipped') || "
+                f"({direct} && inputs.identity == '' && needs.publish.result == 'success' && needs.bundle.result == 'success'))")
+        for workflow,condition in [(source,caller),(v.workflow(),routes)]:
             job=self.jobs(workflow)['broker-identity']
-            self.assertTrue(textwrap.dedent(job).split('if: >-\n',1)[1].lstrip().startswith('false && '))
+            self.assertEqual(job.count('    if:'),1)
+            guard=re.search(r'(?m)^    if: >-\n((?:      .+\n)+)',job)
+            self.assertEqual(' '.join(guard[1].split()),gate+condition)
+            self.assertEqual(workflow.count('vars.SUITE_BROKER_GENERATION'),1)
+            self.assertNotIn('SUITE_BROKER_REVIEWED_SHA',workflow)
+        self.assertIn('    needs: [build, build-image]\n',self.jobs(source)['broker-identity'])
         self.assertEqual(source.count('-X PUT'),1)
         self.assertEqual(v.workflow().count('run: python3 -B .ci/suite/app_image.py '),1)
 

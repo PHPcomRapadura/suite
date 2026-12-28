@@ -18,6 +18,21 @@ BUNDLE={
     'testdata/expected.json':'005d3b402510c295b5e129b3f72769f860f2f8ec7b82aab0ee23a7a87988030f',
     'testdata/publication.json':'ea9ba2c274cac0bd56463a27bd6e81b30a3a46aad9d3b08a4f8b6e56440eb349',
 }
+
+# Rotate this nonsecret repository variable only for a new coordinated builder review.
+# The private updater pins the complete inventory independently of this label.
+BROKER_GATE=f"""vars.SUITE_BROKER_GENERATION == '2026-12-28.1' &&
+      vars.SUITE_BROKER_PIN != '' &&
+      github.repository_id == '{ci.SOURCE_ID}' &&
+      github.ref == 'refs/heads/main' &&
+      format('{{0}}', github.ref_protected) == 'true' &&
+      github.sha != '' && github.workflow_sha == github.sha &&"""
+# A local reusable workflow sees its caller's workflow_ref and event.
+SOURCE_RUN=f"""github.workflow_ref == '{ci.SOURCE}/.github/workflows/ci.yaml@refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')"""
+DIRECT_RUN=f"""github.workflow_ref == '{ci.SOURCE}/.github/workflows/container-image.yml@refs/heads/main' &&
+      github.event_name == 'workflow_dispatch'"""
+
 # The whole of the broker-identity step. It prints nothing and leaves only the
 # encrypted token, which anyone may download from a public repository's run.
 IDENTITY=r'''import base64, hashlib, http.client, json, os, re, shutil, subprocess, tempfile
@@ -249,7 +264,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Disabled pending a coordinated workflow review. Variables alone cannot enable signing.
+  # Require the reviewed generation on protected main for either entry point.
   # No checkout, no build input and no secret: only this job can ask for an identity.
   # Nothing depends on it, in this file or in ci.yaml, so running it again repeats no build and no upload.
   # Retry failed jobs only: rerunning all of them makes a second image for one release.
@@ -257,12 +272,12 @@ jobs:
   broker-identity:
     needs: [publish, bundle]
     if: >-
-      false && !cancelled() && inputs.identity != 'separate' &&
-      (needs.bundle.result == 'success' || inputs.identity == 'only' && needs.publish.result == 'skipped') &&
-      vars.SUITE_BROKER_PIN != '' &&
-      github.repository_id == '''+"'"+str(ci.SOURCE_ID)+"'"+''' &&
-      github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      '''+BROKER_GATE+'''
+      !cancelled() && inputs.identity != 'separate' &&
+      (('''+SOURCE_RUN+''' &&
+      inputs.identity == 'only' && needs.publish.result == 'skipped' && needs.bundle.result == 'skipped') ||
+      ('''+DIRECT_RUN+''' &&
+      inputs.identity == '' && needs.publish.result == 'success' && needs.bundle.result == 'success'))
     environment: image-publication
     runs-on: ubuntu-24.04
     timeout-minutes: 3
@@ -337,7 +352,7 @@ def source_workflow(text):
       artifact_id: ${{ needs.build.outputs.artifact_id }}
       artifact_sha256: ${{ needs.build.outputs.artifact_sha256 }}
 
-  # Disabled until a coordinated review. No job may depend on this identity request.
+  # No job may depend on this identity request.
   # GitHub repeats dependent jobs when an expired identity is requested again.
   broker-identity:
     name: Broker identity
@@ -347,7 +362,8 @@ def source_workflow(text):
       id-token: write
     needs: [build, build-image]
     if: >-
-      false && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.SUITE_BROKER_PIN != ''
+      '''+BROKER_GATE+'''
+      '''+SOURCE_RUN+'''
     uses: ./.github/workflows/container-image.yml
     with:
       identity: only
