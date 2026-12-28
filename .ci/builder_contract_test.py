@@ -15,7 +15,7 @@ import zipfile
 BUILDER = Path(__file__).resolve().parent / "suite"
 WORKFLOWS = BUILDER.parents[1] / ".github/workflows"
 # Review the builder and its generated workflows together before updating this pin.
-MANIFEST_SHA256 = "a76baaa548564eaed5a41b80ea3e722fa338ac709ed6789c96f5dae5d9df3ea0"
+MANIFEST_SHA256 = "937749c51e676099d3e49151d683d7c5562bf204b44093f17814fe2688337b6d"
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(BUILDER))

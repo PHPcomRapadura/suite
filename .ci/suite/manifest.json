@@ -4,8 +4,8 @@
     "app_ci_test.py": "2b80fa0e214c2921e5c316d3f18467ff0b70860656bffeb5fe1b082f868525a4",
     "app_image.py": "78e6ac1383ecba437e2cfe22f002cbf21927a5c85035a265bb6d4a737dc1f33c",
     "app_image_test.py": "6b498ebc98810ac835ffa89bf84601a001b7241b0d6706705dd875b14da22427",
-    "app_vendor.py": "272e0e27d029ec8edad37ab47b04f3578a0063437cdb2072dced3e73117c560c",
-    "app_vendor_test.py": "ac721f14aab6faf0932b1af354c991ac5b36631e8d6641a66e72893cc997d96a",
+    "app_vendor.py": "11d1f6fe3b9b442f6a3cf3898f5687085a8bdb6075b449cfecfe83a459c44d5b",
+    "app_vendor_test.py": "aa40de12f9408227e9afe873a46854476a5e2733146031bd9d978d89a7a1f19b",
     "runtime_build.py": "505f3e8dbabfe2bd94b7d6b1c49007aad168c4c9c95d4a80ed15a5ee4a3426f5",
     "runtime_publish.py": "0f34b20094b04558fe938eb40b7f178020e3624953484d0d38057b87732501a8",
     "source-ci-baseline.yaml": "00e39eccb8b392dc8900b01dfc050764dee4615ce303058cbf1745349d325f96"
