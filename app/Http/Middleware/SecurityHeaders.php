@@ -20,6 +20,10 @@ class SecurityHeaders
         $headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
 
+        if ($request->route()?->uri() === 'up' && in_array($request->method(), ['GET', 'HEAD'], true)) {
+            $headers->set('Cache-Control', 'no-cache, no-store, private');
+        }
+
         // HSTS apenas em conexões HTTPS (ignorado pelo browser em HTTP).
         if ($request->secure()) {
             $headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');

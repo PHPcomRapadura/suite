@@ -30,15 +30,10 @@ echo "suite-application-verified";
 
 
 def environment(request,values):
-    if (any(values.get(k)!=v for k,v in {'GITHUB_ACTIONS':'true','RUNNER_ENVIRONMENT':'github-hosted',
-            'GITHUB_REF':'refs/heads/main','GITHUB_REPOSITORY':ci.SOURCE,'GITHUB_REPOSITORY_ID':str(ci.SOURCE_ID)}.items())
-            or values.get('GITHUB_EVENT_NAME')not in ['push','workflow_dispatch']
-            or not re.fullmatch('[a-f0-9]{40}',values.get('GITHUB_SHA',''))
-            or any(not re.fullmatch('[1-9][0-9]{0,17}',values.get(k,''))for k in ['GITHUB_RUN_ID','GITHUB_RUN_ATTEMPT'])
-            or not 1<=len(values.get('GH_TOKEN',''))<=4096
+    if (not 1<=len(values.get('GH_TOKEN',''))<=4096
             or not re.fullmatch('ghp_[A-Za-z0-9]{36}',values.get('SUITE_IMAGE_TOKEN',''))):
         raise ValueError('main-only hosted source CI and package-only publisher required')
-    return int(values['GITHUB_RUN_ID']),int(values['GITHUB_RUN_ATTEMPT'])
+    return ci.hosted(request,values,values.get('GITHUB_RUN_ATTEMPT',''))
 
 
 def from_environment(values):

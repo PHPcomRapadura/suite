@@ -37,6 +37,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Release contract
+        run: |
+          python3 -B .ci/builder_contract_test.py
+          python3 -B deploy/release_bundle_test.py
+
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
@@ -144,7 +149,7 @@ jobs:
         run: |
           echo "$GITHUB_SHA" > REVISION
           tar --zstd -cf "$RUNNER_TEMP/suite-$GITHUB_SHA.tar.zst" \
-            --exclude=./.git --exclude=./.github --exclude=./.ci --exclude=./node_modules \
+            --exclude=./.git --exclude=./.github --exclude=./.ci --exclude=./deploy --exclude=./node_modules \
             --exclude=./tests --exclude=./storage --exclude='./.env' \
             --exclude=./docker --exclude=./.tevun --exclude=./.environment \
             --exclude=./graphify-out --exclude=./test-results --exclude=./.claude \
@@ -166,6 +171,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      id-token: write
     needs: build
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     uses: ./.github/workflows/container-image.yml
@@ -178,8 +184,35 @@ jobs:
       artifact_id: ${{ needs.build.outputs.artifact_id }}
       artifact_sha256: ${{ needs.build.outputs.artifact_sha256 }}
 
+  # No job may depend on this identity request.
+  # GitHub repeats dependent jobs when an expired identity is requested again.
+  broker-identity:
+    name: Broker identity
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    needs: [build, build-image]
+    if: >-
+      vars.SUITE_BROKER_GENERATION == '2026-12-28.1' &&
+      vars.SUITE_BROKER_PIN != '' &&
+      github.repository_id == '1257563657' &&
+      github.ref == 'refs/heads/main' &&
+      format('{0}', github.ref_protected) == 'true' &&
+      github.sha != '' && github.workflow_sha == github.sha &&
+      github.workflow_ref == 'PHPcomRapadura/suite/.github/workflows/ci.yaml@refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    uses: ./.github/workflows/container-image.yml
+    with:
+      identity: only
+      revision: ${{ github.sha }}
+      source_run: ${{ github.run_id }}
+      source_attempt: ${{ needs.build.outputs.source_attempt }}
+      artifact_id: ${{ needs.build.outputs.artifact_id }}
+      artifact_sha256: ${{ needs.build.outputs.artifact_sha256 }}
+
   deploy-production:
-    name: Deploy production (VM)
+    name: Upload the release
     needs: [build, build-image]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
@@ -187,9 +220,6 @@ jobs:
     environment:
       name: production
       url: https://phpcomrapadura.org
-    concurrency:
-      group: deploy-production
-      cancel-in-progress: false
     env:
       DEPLOY_URL: ${{ vars.DEPLOY_URL }}
       DEPLOY_SECRET: ${{ secrets.DEPLOY_HOOK_SECRET }}
@@ -218,6 +248,21 @@ jobs:
             -H 'Content-Type: application/zstd' \
             --data-binary @"$file"
 
+  # Apart from the upload: a wait that failed or was cancelled is run again without uploading anything.
+  production-live:
+    name: Deploy production (VM)
+    needs: deploy-production
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment:
+      name: production
+      url: https://phpcomrapadura.org
+    env:
+      DEPLOY_URL: ${{ vars.DEPLOY_URL }}
+      DEPLOY_SECRET: ${{ secrets.DEPLOY_HOOK_SECRET }}
+      RELEASE_PATH: /v1/apps/suite/releases/${{ github.sha }}
+    steps:
       - name: Wait for the release to go live
         run: |
           set -euo pipefail
@@ -241,7 +286,7 @@ jobs:
             esac
             sleep 10
           done
-          echo "::error::Timed out waiting for the VM."; exit 1
+          echo "::error::Not live yet. The release stays queued and is deployed in its turn: run only this job again, never the upload."; exit 1
 
   # William's Tevun deploy, unchanged except that it now waits for the
   # quality gate and runs in the "staging" environment.

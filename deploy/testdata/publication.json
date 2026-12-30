@@ -1,0 +1,62 @@
+{
+  "context": {
+    "artifact_sha256": "df937fa869a09081588f11b41dd65fdf60c5a380ace84803471935e4d6b1bf42",
+    "code_files": 5,
+    "code_manifest_sha256": "4bc44abd859836de7fec4b43cd02573b1f47b11c6472dc0ba3a6b62a92da2869",
+    "context_files": {
+      "Dockerfile": "9df562daf734ee5c7d4da31c9e77e5a5a995f1d6e19dd013523acdc2662186ab",
+      "code-manifest.json": "4bc44abd859836de7fec4b43cd02573b1f47b11c6472dc0ba3a6b62a92da2869",
+      "code.sha256": "0067cab3440a3dae4ba1cc5235886a523eff516e50ad2eabe17b89720d37fbc7",
+      "seed.sh": "442893eb5f8248e7f3282715cf5a39bffef2ed9c20cf0f9bee0e59f25d4a4b21"
+    },
+    "format": "suite-application-context/1",
+    "parent": "ghcr.io/rtio/community-suite-runtime@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "runtime_configuration_included": false
+  },
+  "deployed": false,
+  "format": "suite-application-ci-image/1",
+  "image": "ghcr.io/rtio/community-suite@sha256:9999999999999999999999999999999999999999999999999999999999999999",
+  "image_ci_attempt": 2,
+  "image_ci_commit": "ffffffffffffffffffffffffffffffffffffffff",
+  "image_ci_run": 50,
+  "image_id": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+  "production_state_used": false,
+  "repository_scripts_executed": false,
+  "request": {
+    "artifact_id": 30,
+    "artifact_sha256": "df937fa869a09081588f11b41dd65fdf60c5a380ace84803471935e4d6b1bf42",
+    "format": "suite-application-ci-request/1",
+    "parent": {
+      "application_code_included": false,
+      "attempt": 1,
+      "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "configuration_included": false,
+      "context_files": {
+        "Dockerfile": "e59fd057da086d0b629c8bfffe956e5e2007d25c40e307bc061238ea95141ade",
+        "artisan-apps.conf": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "deployd": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "nginx.conf": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "php-fpm.conf": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "rapadura": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "service.sh": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "suite-deploy": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "suite-operations": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "worker.sh": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      },
+      "deployed": false,
+      "format": "suite-runtime-ci-publication/1",
+      "image": "ghcr.io/rtio/community-suite-runtime@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "image_id": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+      "private_package_verified": true,
+      "profile": "measured-2-64",
+      "run": 10,
+      "runtime_verified": true
+    },
+    "revision": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "source_attempt": 1,
+    "source_run": 20
+  },
+  "result": "published privately",
+  "tag": "ghcr.io/rtio/community-suite:ci-50-2-dbfa482a664cdeda"
+}
