@@ -49,6 +49,8 @@ it('impede o armazenamento da resposta de saúde com parâmetros na URL', functi
     $response = $json ? $this->json($method, $uri) : $this->call($method, $uri);
     $response->assertOk();
 
+    expect($response->headers->hasCacheControlDirective('private'))->toBeTrue();
+    expect($response->headers->hasCacheControlDirective('no-cache'))->toBeTrue();
     expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
 })->with(['GET', 'HEAD'])->with([
     'HTML' => [false],
