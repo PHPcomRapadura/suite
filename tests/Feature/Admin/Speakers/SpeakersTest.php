@@ -86,10 +86,10 @@ it('contabiliza talks_count e talks_approved corretamente', function () {
 
 it('filtra palestrantes por nome', function () {
     $alice = Speaker::factory()->create();
-    $alice->user->update(['name' => 'Alice Silva']);
+    $alice->user->update(['name' => 'Alice Silva', 'email' => 'speaker-one@example.test']);
 
     $bob = Speaker::factory()->create();
-    $bob->user->update(['name' => 'Bob Marley']);
+    $bob->user->update(['name' => 'Bob Marley', 'email' => 'speaker-two@example.test']);
 
     $this->actingAs(User::factory()->admin()->create())
         ->getJson('/admin/api/speakers?search=Alice')
