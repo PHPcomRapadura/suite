@@ -43,3 +43,9 @@ it('preserva os cabeçalhos fora da verificação de saúde', function (string $
     ['POST', '/up', 405],
     ['OPTIONS', '/up', 200],
 ]);
+
+it('impede o armazenamento da resposta de saúde com parâmetros na URL', function (string $method) {
+    $response = $this->call($method, '/up?probe=1')->assertOk();
+
+    expect($response->headers->hasCacheControlDirective('no-store'))->toBeTrue();
+})->with(['GET', 'HEAD']);
