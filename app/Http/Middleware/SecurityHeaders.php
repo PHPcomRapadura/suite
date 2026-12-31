@@ -22,6 +22,7 @@ class SecurityHeaders
 
         if ($request->route()?->uri() === 'up' && in_array($request->method(), ['GET', 'HEAD'], true)) {
             $headers->set('Cache-Control', 'no-cache, no-store, private');
+            $headers->set('X-Robots-Tag', 'noindex');
         }
 
         // HSTS apenas em conexões HTTPS (ignorado pelo browser em HTTP).
